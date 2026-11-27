@@ -371,3 +371,40 @@ test('미리보기에서 지각 행의 결시교시에 조회를 적을 수 있�
   await dropData([HEADER, [3, '학생03', '질병지각', '2026.03.05.(목)', '조회', '병원', '']]);   // 파일에 조회만 있으면 처음부터 조회
   assert.equal(cell(rows()[0], 5).textContent, '조회');
 });
+
+test('선택 삭제: 선택이 없으면 안내, 선택하면 그 행만 빠진다', async () => {
+  await dropData([HEADER,
+    [1, '학생01', '질병지각', '2026.03.04.(수)', '1교시', '병원', ''],
+    [2, '학생02', '질병지각', '2026.03.05.(목)', '1교시', '병원', ''],
+    [3, '학생03', '질병지각', '2026.03.06.(금)', '1교시', '병원', '']]);
+  assert.equal(rows().length, 3);
+  fire($('deleteBtn'), 'click');
+  assert.match($('toolbarMsg').textContent, /삭제할 항목/);
+  assert.equal(rows().length, 3);
+
+  check(rows()[0], true);
+  check(rows()[2], true);
+  fire($('deleteBtn'), 'click');
+  assert.equal(rows().length, 1);
+  assert.equal(cell(rows()[0], 2).textContent, '학생02');
+  assert.match($('toolbarMsg').textContent, /2건을 삭제/);
+});
+
+test('전체 초기화: 확인하면 파일과 미리보기가 사라지고, 취소하면 그대로다', async () => {
+  await dropData([HEADER, [1, '학생01', '질병지각', '2026.03.04.(수)', '1교시', '병원', '']]);
+  assert.equal($('resetAll').hidden, false);
+
+  globalThis.confirm = () => false;
+  fire($('resetAll'), 'click');
+  assert.equal($('previewCard').hidden, false);
+
+  globalThis.confirm = () => true;
+  fire($('resetAll'), 'click');
+  assert.equal($('previewCard').hidden, true);
+  assert.equal($('generateCard').hidden, true);
+  assert.equal($('resetAll').hidden, true);
+  assert.match(document.querySelector('#dropzone .dropzone-main').textContent, /끌어다 놓거나/);
+
+  await dropData([HEADER, [1, '학생01', '질병지각', '2026.03.04.(수)', '1교시', '병원', '']]);   // 초기화 뒤 다시 올릴 수 있다
+  assert.equal(rows().length, 1);
+});

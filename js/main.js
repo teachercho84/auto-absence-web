@@ -262,11 +262,7 @@ function parseLoaded() {
     renderAll();
     return true;
   } catch (e) {
-    loaded = null;
-    students = [];
-    $('previewCard').hidden = true;
-    $('generateCard').hidden = true;
-    renderDropzone();
+    clearLoaded();
     showError(e.message);
     return false;
   }
@@ -288,7 +284,29 @@ async function loadFile(file) {
   parseLoaded();
 }
 
+function clearLoaded() {
+  loaded = null;
+  students = [];
+  excluded = [];
+  skipped = 0;
+  skippedRows = [];
+  selected = new Set();
+  sortCol = null;
+  $('previewCard').hidden = true;
+  $('generateCard').hidden = true;
+  renderDropzone();
+}
+
+function resetAll() {
+  if (!confirm('불러온 파일과 수정한 내용이 모두 지워집니다. 초기화할까요?')) return;
+  clearLoaded();
+  toolbarMsg('');
+  genStatus('');
+  showError('');
+}
+
 function renderDropzone() {
+  $('resetAll').hidden = !loaded;
   const main = document.querySelector('#dropzone .dropzone-main');
   main.textContent = '';
   if (loaded) {
@@ -363,7 +381,7 @@ function renderTable() {
   $('countLabel').textContent = skipped ? `${n}건 (결석계 대상이 아닌 ${skipped}줄은 건너뜀)` : `${n}건`;
   $('generateCard').hidden = n === 0;
   $('generateHint').textContent = `${n}건을 한 파일(.hwpx)로 만들어 내려받습니다.`;
-  $('mergeBtn').disabled = $('splitBtn').disabled = n === 0;
+  $('mergeBtn').disabled = $('splitBtn').disabled = $('deleteBtn').disabled = n === 0;
 
   const body = $('previewBody');
   body.innerHTML = '';
@@ -372,7 +390,7 @@ function renderTable() {
     const td = document.createElement('td');
     td.colSpan = 8;
     td.className = 'empty-state';
-    td.textContent = '결석계 대상이 없습니다. 설정(⚙)에서 결석계를 작성하는 경우를 확인해 주세요.';
+    td.textContent = '표시할 결석계 대상이 없습니다. 설정(⚙)에서 결석계를 작성하는 경우를 확인하거나, 파일을 다시 올려 주세요.';
     tr.append(td);
     body.append(tr);
     return;
@@ -483,6 +501,15 @@ function mergeSelected() {
   } catch (e) {
     toolbarMsg(e.message, true);
   }
+}
+
+function deleteSelected() {
+  const list = selectedList();
+  if (!list.length) { toolbarMsg('삭제할 항목을 선택해 주세요.', true); return; }
+  students = students.filter((s) => !selected.has(s));
+  selected = new Set();
+  toolbarMsg(`${list.length}건을 삭제했어요. 파일을 다시 올리면 복구돼요.`);
+  renderTable();
 }
 
 function splitSelected() {
@@ -716,6 +743,8 @@ $('previewBody').addEventListener('dblclick', (e) => {
 });
 $('mergeBtn').addEventListener('click', mergeSelected);
 $('splitBtn').addEventListener('click', splitSelected);
+$('deleteBtn').addEventListener('click', deleteSelected);
+$('resetAll').addEventListener('click', resetAll);
 $('generateBtn').addEventListener('click', generate);
 
 syncMainFields();

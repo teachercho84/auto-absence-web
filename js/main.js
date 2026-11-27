@@ -1,6 +1,6 @@
 // 화면 연결: 설정 → 파일 올리기 → 미리보기(수정·병합) → 생성 후 내려받기.
 // 파일은 이 브라우저 안에서만 읽고 처리하며 어디로도 전송하지 않는다.
-import { ROWS, COLS, kindKey, emptyConfig, loadConfig, saveConfig } from './config.js';
+import { ROWS, COLS, kindKey, emptyConfig, loadConfig, saveConfig, exportConfig, parseImportedConfig } from './config.js';
 import { parseRows, readSheetRows, mergeStudents, splitStudent, isoToUTC, utcToIso } from './parser.js';
 import { buildHwpx } from './builder.js';
 
@@ -13,6 +13,7 @@ let config = loadConfig();
 let students = [];               // 미리보기 표의 현재 내용
 let excluded = [];               // 제외 키워드 때문에 빠진 건
 let skipped = 0;                 // 결석계 대상이 아닌 출결구분이라 건너뛴 줄 수
+let skippedRows = [];            // 건너뛴 줄 중 목록으로 보여줄 것 (일자를 읽은 줄)
 let selected = new Set();        // 선택된 행 (학생 객체)
 let loaded = null;               // { name, buffer } 마지막으로 올린 파일
 let sortCol = null;
@@ -91,8 +92,8 @@ function addKeyword() {
   $('kwInput').focus();
 }
 
-function openSettings() {
-  const c = config || emptyConfig();
+// 설정 값을 폼에 채운다 (열 때와 가져오기에서 같이 쓴다)
+function fillSettingsForm(c) {
   $('cfgSchool').value = c.school;
   $('cfgGrade').value = c.grade;
   $('cfgClass').value = c.classNum;
@@ -101,9 +102,58 @@ function openSettings() {
   kwDraft = [...c.keywords];
   renderChips();
   $('settingsError').hidden = true;
+  $('settingsNotice').hidden = true;
   $('cfgSchool').removeAttribute('aria-invalid');
+}
+
+// 폼에 지금 적혀 있는 값 (저장 전이라도 내보내기에 그대로 쓴다)
+function readSettingsForm() {
+  const kinds = {};
+  $('kindMatrix').querySelectorAll('input').forEach((el) => { if (el.checked) kinds[el.dataset.key] = true; });
+  const keywords = [...kwDraft];
+  const pending = $('kwInput').value.trim();
+  if (pending && !keywords.includes(pending)) keywords.push(pending);
+  return {
+    school: $('cfgSchool').value.trim(),
+    grade: $('cfgGrade').value,
+    classNum: $('cfgClass').value.trim(),
+    teacher: $('cfgTeacher').value.trim(),
+    kinds,
+    keywords,
+  };
+}
+
+function openSettings() {
+  fillSettingsForm(config || emptyConfig());
   $('settingsCancel').hidden = !config;       // 설정이 없으면 닫기 없이 반드시 저장하게 한다
   if (!dlg.open) dlg.showModal();
+}
+
+function settingsFileName() {
+  return '결석신고서_설정.json';
+}
+
+function exportSettings() {
+  saveBlob(exportConfig(readSettingsForm()), settingsFileName());
+  const err = $('settingsError');
+  err.textContent = '';
+  err.hidden = true;
+}
+
+async function importSettings(file) {
+  if (!file) return;
+  const err = $('settingsError');
+  try {
+    const imported = parseImportedConfig(await file.text());
+    fillSettingsForm(imported);
+    err.hidden = true;
+    $('settingsNotice').textContent = '설정 파일을 불러왔어요. 내용을 확인하고 저장을 눌러 주세요.';
+    $('settingsNotice').hidden = false;
+  } catch (e) {
+    $('settingsNotice').hidden = true;
+    err.textContent = e.message || '설정 파일을 불러오지 못했어요.';
+    err.hidden = false;
+  }
 }
 
 function saveSettings(e) {
@@ -203,6 +253,7 @@ function parseLoaded() {
     students = result.students;
     excluded = result.excluded;
     skipped = result.skipped;
+    skippedRows = result.skippedRows;
     selected = new Set();
     sortCol = null;
     toolbarMsg('');
@@ -261,10 +312,20 @@ function renderAll() {
 function renderExcluded() {
   const box = $('excludedBox');
   const list = $('excludedList');
+  const skipList = $('skippedList');
   list.innerHTML = '';
-  box.classList.toggle('is-empty', excluded.length === 0);
-  box.open = false;
-  $('excludedSummary').textContent = excluded.length ? `제외된 ${excluded.length}건 보기` : '제외된 건이 없습니다';
+  skipList.innerHTML = '';
+  const total = excluded.length + skippedRows.length;
+  box.classList.toggle('is-empty', total === 0);
+  box.open = total > 0;                       // 빠진 건이 있으면 펼쳐서 바로 보여준다
+
+  const parts = [];
+  if (excluded.length) parts.push(`키워드로 제외 ${excluded.length}건`);
+  if (skippedRows.length) parts.push(`대상 아님 ${skippedRows.length}건`);
+  $('excludedSummary').textContent = total ? `제외된 건 · ${parts.join(' · ')}` : '제외된 건이 없습니다';
+
+  $('excludedKwSection').hidden = excluded.length === 0;
+  $('excludedKwTitle').textContent = `사유 키워드로 제외 ${excluded.length}건`;
   for (const r of excluded) {
     const li = document.createElement('li');
     const at = r['사유'].indexOf(r['키워드']);
@@ -275,6 +336,15 @@ function renderExcluded() {
       r['사유'].slice(0, at), mark, r['사유'].slice(at + r['키워드'].length), '”',
     );
     list.append(li);
+  }
+
+  $('skippedSection').hidden = skippedRows.length === 0;
+  $('skippedTitle').textContent = `결석계 대상이 아닌 출결구분 ${skippedRows.length}건`;
+  for (const r of skippedRows) {
+    const li = document.createElement('li');
+    const reason = r['사유'] ? ` · 사유 “${r['사유']}”` : '';
+    li.textContent = `${r['이름']} · ${r['출결구분'] || '(출결구분 없음)'} · ${fmtDay(r['시작일'])}${reason}`;
+    skipList.append(li);
   }
 }
 
@@ -602,6 +672,20 @@ $('kwInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); addKeyword(); }
 });
 dlg.addEventListener('cancel', (e) => { if (!config) e.preventDefault(); });   // 첫 방문엔 Esc로 못 닫음
+
+$('cfgExport').addEventListener('click', exportSettings);
+$('cfgImport').addEventListener('click', () => $('cfgImportFile').click());
+$('cfgImportFile').addEventListener('change', () => {
+  const file = $('cfgImportFile').files[0];
+  $('cfgImportFile').value = '';
+  importSettings(file);
+});
+
+// 사용법 안내
+const helpDlg = $('helpDialog');
+$('openHelp').addEventListener('click', () => { if (!helpDlg.open) helpDlg.showModal(); });
+$('helpClose').addEventListener('click', () => helpDlg.close());
+helpDlg.addEventListener('click', (e) => { if (e.target === helpDlg) helpDlg.close(); });   // 바깥(배경)을 누르면 닫힘
 
 $('mainGrade').addEventListener('change', persistMainFields);
 $('mainTeacher').addEventListener('change', persistMainFields);

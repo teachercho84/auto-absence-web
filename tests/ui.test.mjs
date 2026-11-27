@@ -105,8 +105,13 @@ test('파일을 올리면 설정 기준으로 걸러서 표에 보여준다', as
   assert.equal($('errorBanner').hidden, true);
   assert.deepEqual(names(), ['학생03', '학생03', '학생07', '학생14']);       // 현장체험학습·미인정결석 빠짐
   assert.equal($('countLabel').textContent, '4건 (결석계 대상이 아닌 1줄은 건너뜀)');
-  assert.equal($('excludedSummary').textContent, '제외된 1건 보기');
+  assert.equal($('excludedSummary').textContent, '제외된 건 · 키워드로 제외 1건 · 대상 아님 1건');
+  assert.equal($('excludedBox').open, true);                                 // 빠진 건이 있으면 펼쳐서 보여줌
+  assert.equal($('excludedKwSection').hidden, false);
   assert.match($('excludedList').textContent, /학생11.*현장체험학습\(제주\)/);
+  assert.equal($('skippedSection').hidden, false);
+  assert.match($('skippedTitle').textContent, /결석계 대상이 아닌 출결구분 1건/);
+  assert.match($('skippedList').textContent, /학생18 · 미인정결석 · 3\.19\(목\) · 사유 “무단”/);
   assert.match($('dropzone').textContent, /출결현황\.xlsx/);
   assert.equal($('generateCard').hidden, false);
   assert.equal(cell(rows()[2], 5).textContent, '1~7');                       // 조퇴 교시
@@ -294,4 +299,62 @@ test('제외 키워드를 지우면 그 건이 다시 표에 들어온다', () =
   fire($('settingsForm'), 'submit');
   assert.ok(names().includes('학생11'));
   assert.equal($('excludedSummary').textContent, '제외된 건이 없습니다');
+});
+
+test('사용법 버튼을 누르면 안내창이 열리고, 닫기와 배경 클릭으로 닫힌다', () => {
+  const help = $('helpDialog');
+  assert.equal(help.hasAttribute('open'), false);
+  fire($('openHelp'), 'click');
+  assert.equal(help.hasAttribute('open'), true);
+  assert.match(help.textContent, /행병합취소/);
+  fire($('helpClose'), 'click');
+  assert.equal(help.hasAttribute('open'), false);
+
+  fire($('openHelp'), 'click');
+  fire(help, 'click');                                // 대화상자 바깥(배경)을 누른 것과 같다
+  assert.equal(help.hasAttribute('open'), false);
+});
+
+test('설정 내보내기: 폼에 적힌 내용이 .json 파일로 내려받아진다', async () => {
+  fire($('openSettings'), 'click');
+  const before = downloads.length;
+  fire($('cfgExport'), 'click');
+  assert.equal(downloads.length, before + 1);
+  const last = downloads[downloads.length - 1];
+  assert.equal(last.name, '결석신고서_설정.json');
+  const data = JSON.parse(await blobs.get(last.href).text());
+  assert.equal(data.app, 'auto-absence-web');
+  assert.equal(data.school, '새빛고등학교');
+  assert.equal(data.kinds['질병결석'], true);
+});
+
+test('설정 가져오기: 폼만 채우고 저장을 눌러야 반영되며, 잘못된 파일은 거부한다', async () => {
+  const importFile = (text) => {
+    Object.defineProperty($('cfgImportFile'), 'files', { configurable: true, value: [{ name: 's.json', text: async () => text }] });
+    fire($('cfgImportFile'), 'change');
+    return tick();
+  };
+  const incoming = JSON.stringify({
+    app: 'auto-absence-web', version: 1, school: '가져온고등학교', grade: '3', classNum: '5', teacher: '이담임',
+    kinds: { '질병지각': true, '없는칸': true }, keywords: ['체험학습'],
+  });
+  const savedBefore = window.localStorage.getItem(CONFIG_KEY);
+  await importFile(incoming);
+  assert.equal($('cfgSchool').value, '가져온고등학교');
+  assert.equal($('cfgGrade').value, '3');
+  assert.equal($('cfgTeacher').value, '이담임');
+  assert.equal(document.querySelector('#kindMatrix input[data-key="질병지각"]').checked, true);
+  assert.equal(document.querySelector('#kindMatrix input[data-key="질병결석"]').checked, false);
+  assert.deepEqual(Array.from(document.querySelectorAll('#kwChips .chip')).map((c) => c.firstChild.textContent), ['체험학습']);
+  assert.equal($('settingsNotice').hidden, false);
+  assert.equal(window.localStorage.getItem(CONFIG_KEY), savedBefore);      // 아직 저장 전
+
+  await importFile('이건 설정 파일이 아님');
+  assert.equal($('settingsError').hidden, false);
+  assert.match($('settingsError').textContent, /읽을 수 없어요/);
+  assert.equal($('cfgSchool').value, '가져온고등학교');                      // 실패해도 폼은 그대로
+
+  fire($('settingsForm'), 'submit');
+  assert.equal(savedConfig().school, '가져온고등학교');
+  assert.deepEqual(savedConfig().keywords, ['체험학습']);
 });

@@ -100,6 +100,7 @@ export function sortStudents(list) {
  *   students: 결석계 작성 대상 (builder 호환 형식)
  *   excluded: 대상이지만 사유 키워드 때문에 빠진 건 ({...student, 키워드})
  *   skipped:  결석계 대상이 아닌 출결구분이라 건너뛴 줄 수
+ *   skippedRows: 건너뛴 줄 중 일자를 읽을 수 있는 것의 목록 (번호·이름·출결구분·시작일·사유)
  */
 export function parseRows(rows, config) {
   const kinds = config.kinds || {};
@@ -120,15 +121,30 @@ export function parseRows(rows, config) {
 
   const students = [];
   const excluded = [];
+  const skippedRows = [];
   let skipped = 0;
+
+  // 건너뛴 줄을 목록에도 남긴다. 일자를 읽을 수 없는 줄은 목록에서만 뺀다(개수는 그대로 센다).
+  const skip = (row, 출결구분) => {
+    skipped += 1;
+    const 일자 = parseDate(col(row, '일자'));
+    if (!일자) return;
+    skippedRows.push({
+      '번호': col(row, '번호'),
+      '이름': col(row, '성명'),
+      '출결구분': 출결구분,
+      '시작일': 일자,
+      '사유': col(row, '사유'),
+    });
+  };
 
   for (const row of rows.slice(headerIdx + 1)) {
     if (!row.some((c) => c !== null && c !== undefined && !['', 'None'].includes(String(c).trim()))) continue;
 
     const 출결구분 = col(row, '출결구분');
-    if (!kinds[출결구분]) { skipped += 1; continue; }
+    if (!kinds[출결구분]) { skip(row, 출결구분); continue; }
     const info = describeKind(출결구분);
-    if (!info) { skipped += 1; continue; }
+    if (!info) { skip(row, 출결구분); continue; }
 
     const 시작일 = parseDate(col(row, '일자'));
     if (!시작일) continue;
@@ -159,7 +175,12 @@ export function parseRows(rows, config) {
     else students.push(student);
   }
 
-  return { students: sortStudents(students), excluded: sortStudents(excluded), skipped };
+  return {
+    students: sortStudents(students),
+    excluded: sortStudents(excluded),
+    skipped,
+    skippedRows: sortStudents(skippedRows),
+  };
 }
 
 /** 브라우저에서 파일(ArrayBuffer)을 읽는다. SheetJS(XLSX)가 전역으로 로드되어 있어야 한다. */

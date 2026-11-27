@@ -72,6 +72,7 @@ body {
 }
 .masthead h1 { margin: 0; font-size: 1.65rem; font-weight: 650; letter-spacing: -0.015em; }
 .masthead .sub { margin-top: 4px; font-size: 0.95rem; color: var(--ink-soft); }
+.masthead-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .privacy {
   display: flex; align-items: center; gap: 8px;
@@ -105,6 +106,7 @@ body {
 /* ---- 배너 ---- */
 .banner { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; font-size: 0.92rem; white-space: pre-line; }
 .banner-error { background: var(--danger-soft); border: 1px solid var(--danger); }
+.banner-info { background: var(--accent-soft); border: 1px solid var(--accent); }
 
 /* ---- 카드 ---- */
 .card {
@@ -172,6 +174,8 @@ body {
   font-weight: 650; padding: 0 4px; border-radius: 4px;
 }
 .excluded-note { margin: 0; padding: 0 14px 10px; font-size: 0.85rem; }
+.excluded-sub { margin: 10px 14px 0; font-size: 0.88rem; font-weight: 650; color: var(--ink-soft); }
+.excluded-scroll { max-height: 11em; overflow-y: auto; }
 .excluded.is-empty summary { cursor: default; font-weight: 500; color: var(--ink-soft); }
 .excluded.is-empty summary::marker { content: ''; }
 
@@ -280,7 +284,20 @@ table.matrix { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
 .chip button:hover { background: var(--line); }
 .chip button:focus-visible { outline: 2px solid var(--accent); }
 
-.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.dialog-actions-left { display: flex; gap: 8px; margin-right: auto; }
+.dialog-io-note { margin: 10px 0 0; }
+
+/* ---- 사용법 창 ---- */
+.help-body { padding: 22px 24px 20px; }
+#helpTitle { margin: 0 0 14px; font-size: 1.25rem; font-weight: 650; }
+.help-steps { margin: 0 0 14px; padding-left: 22px; }
+.help-steps li { margin-bottom: 12px; padding-left: 4px; }
+.help-steps li::marker { color: var(--accent-strong); font-weight: 700; }
+.help-steps b { display: block; margin-bottom: 2px; }
+.help-steps span { font-size: 0.92rem; color: var(--ink-soft); }
+.help-steps span b { display: inline; color: var(--ink); }
+.help-privacy { margin: 0 0 6px; font-size: 0.88rem; }
 
 @media (max-width: 640px) {
   body { padding: 20px 14px 40px; }

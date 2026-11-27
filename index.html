@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>결석신고서 자동 생성기</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <h1>결석신고서 자동 생성기</h1>
+      <div class="sub" id="schoolSummary">설정을 먼저 입력해 주세요.</div>
+    </div>
+    <button type="button" class="btn btn-quiet" id="openSettings">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      설정
+    </button>
+  </header>
+
+  <p class="privacy">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    올린 파일은 서버로 전송되지 않고, 이 브라우저 안에서만 처리됩니다.
+  </p>
+
+  <div id="errorBanner" class="banner banner-error" role="alert" hidden></div>
+
+  <main id="appBody">
+
+    <section class="card class-card" aria-label="학급 정보">
+      <label class="field-inline">학년
+        <select id="mainGrade"><option>1</option><option>2</option><option>3</option></select>
+      </label>
+      <label class="field-inline">반
+        <input type="text" id="mainClass" inputmode="numeric" maxlength="2" placeholder="2" autocomplete="off">
+      </label>
+      <label class="field-inline field-grow">담임교사
+        <input type="text" id="mainTeacher" placeholder="이름" autocomplete="off">
+      </label>
+      <span class="soft class-note">해마다 바뀌는 항목이에요. 고치면 자동으로 저장됩니다.</span>
+    </section>
+
+    <section class="card" aria-labelledby="stepFile">
+      <h2 class="card-title" id="stepFile">1. 나이스 출결 파일</h2>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" class="sr-only" accept=".xlsx,.xls,.xlsm">
+        <span class="dropzone-main">나이스 월별 출결 현황 Excel을 끌어다 놓거나 클릭해서 선택하세요</span>
+        <span class="dropzone-hint">나이스 &gt; 출결 &gt; 월별 출결 현황에서 <b>행병합취소</b>로 내려받은 파일</span>
+      </label>
+    </section>
+
+    <section class="card" id="previewCard" aria-labelledby="stepPreview" hidden>
+      <div class="card-head">
+        <h2 class="card-title" id="stepPreview">2. 미리보기</h2>
+        <span class="count" id="countLabel"></span>
+      </div>
+
+      <details class="excluded" id="excludedBox">
+        <summary id="excludedSummary"></summary>
+        <ul id="excludedList"></ul>
+        <p class="soft excluded-note">잘못 빠진 건이 있으면 ⚙ 설정에서 제외 키워드를 고쳐 주세요.</p>
+      </details>
+
+      <div class="toolbar">
+        <button type="button" class="btn btn-flat" id="mergeBtn">선택 병합</button>
+        <button type="button" class="btn btn-flat" id="splitBtn">병합 해제</button>
+        <span class="soft toolbar-tip" id="editTip">사유·결시교시·증빙서류 등은 셀을 더블클릭하면 수정할 수 있어요</span>
+      </div>
+      <p class="toolbar-msg" id="toolbarMsg" role="status" hidden></p>
+
+      <div class="table-scroll">
+        <table class="grid" id="previewTable">
+          <thead>
+            <tr>
+              <th scope="col" class="col-check"><span class="sr-only">선택</span></th>
+              <th scope="col" data-col="번호">번호</th>
+              <th scope="col" data-col="이름">이름</th>
+              <th scope="col" data-col="유형">유형</th>
+              <th scope="col" data-col="일자">일자</th>
+              <th scope="col" data-col="결시교시">결시교시</th>
+              <th scope="col" data-col="사유">사유</th>
+              <th scope="col" data-col="증빙서류">증빙서류</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card card-action" id="generateCard" hidden>
+      <div>
+        <h2 class="card-title" id="stepGenerate">3. 결석신고서 만들기</h2>
+        <p class="soft" id="generateHint"></p>
+        <p class="gen-status" id="genStatus" role="status" hidden></p>
+      </div>
+      <button type="button" class="btn btn-primary btn-large" id="generateBtn">결석신고서 생성</button>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>© 2026 TeacherCHO84</span>
+    <a href="mailto:teachercho84@gmail.com">teachercho84@gmail.com</a>
+  </footer>
+</div>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <form method="dialog" id="settingsForm" novalidate>
+    <h2 id="settingsTitle">초기 설정</h2>
+    <p class="soft dialog-lead">학교 기준에 맞게 한 번만 설정하면 이 브라우저에 저장됩니다.</p>
+
+    <fieldset class="field-group">
+      <legend>학교와 학급</legend>
+      <div class="field-row">
+        <label class="field field-wide">
+          <span>학교 이름</span>
+          <input type="text" id="cfgSchool" placeholder="예: 영산고등학교" autocomplete="off" required>
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>학년</span>
+          <select id="cfgGrade">
+            <option>1</option><option>2</option><option>3</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>반</span>
+          <input type="text" id="cfgClass" inputmode="numeric" maxlength="2" placeholder="2" autocomplete="off">
+        </label>
+        <label class="field field-grow">
+          <span>담임교사</span>
+          <input type="text" id="cfgTeacher" placeholder="이름" autocomplete="off">
+        </label>
+      </div>
+      <p class="soft field-note">학년·반·담임은 해마다 바뀌니 메인 화면에서도 고칠 수 있게 할 예정입니다.</p>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>결석계를 작성하는 경우</legend>
+      <table class="matrix" id="kindMatrix">
+        <thead>
+          <tr><th scope="col"><span class="sr-only">출결구분</span></th>
+            <th scope="col">결석</th><th scope="col">지각</th><th scope="col">조퇴</th><th scope="col">결과</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="soft field-note">결석신고서 양식에는 지각·조퇴·결과의 ‘인정’과 ‘기타’ 칸만 있어서, 출석인정이 아닌 지각·조퇴·결과는 ‘기타’로 표시됩니다.</p>
+    </fieldset>
+
+    <fieldset class="field-group">
+      <legend>제외할 사유 키워드</legend>
+      <div class="chips" id="kwChips"></div>
+      <div class="field-row">
+        <label class="field field-grow">
+          <span class="sr-only">키워드 입력</span>
+          <input type="text" id="kwInput" placeholder="사유에 이 글자가 들어 있으면 결석계에서 뺍니다" autocomplete="off">
+        </label>
+        <button type="button" class="btn btn-flat" id="kwAdd">추가</button>
+      </div>
+      <p class="soft field-note">모든 출결구분에 똑같이 적용됩니다. 띄어쓰기가 다르면 걸러지지 않으니 필요하면 “현장체험학습”, “체험학습”처럼 여러 개 넣으세요.</p>
+    </fieldset>
+
+    <p class="banner banner-error" id="settingsError" role="alert" hidden></p>
+
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-flat" id="settingsCancel">닫기</button>
+      <button type="submit" class="btn btn-primary" id="settingsSave">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

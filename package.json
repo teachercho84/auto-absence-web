@@ -1,0 +1,13 @@
+{
+  "name": "auto-absence-web",
+  "private": true,
+  "type": "module",
+  "description": "결석신고서 자동 생성기 웹 버전 (브라우저에서만 처리)",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "^0.9.12",
+    "jsdom": "^29.1.1"
+  }
+}

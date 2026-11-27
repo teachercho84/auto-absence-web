@@ -306,7 +306,7 @@ test('사용법 버튼을 누르면 안내창이 열리고, 닫기와 배경 클
   assert.equal(help.hasAttribute('open'), false);
   fire($('openHelp'), 'click');
   assert.equal(help.hasAttribute('open'), true);
-  assert.match(help.textContent, /행병합취소/);
+  assert.match(help.textContent, /셀병합 체크해제/);
   fire($('helpClose'), 'click');
   assert.equal(help.hasAttribute('open'), false);
 

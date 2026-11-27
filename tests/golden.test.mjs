@@ -156,3 +156,17 @@ test('빌더: 오류가 나면 몇 번째 학생인지 알려 준다', async () 
     /\[2번째 학생 "학생99"\] 처리 오류/,
   );
 });
+
+test('조회에만 해당하는 지각은 양식의 교시 칸에 조회만 적힌다', async () => {
+  const base = { '번호': '5', '이름': '학생05', '학부모': '', '유형': '지각', '시작일': '2026-03-04', '종료일': '2026-03-04',
+    '결석종류': '', '조퇴종류': '기타지각', '출결구분': '질병지각', '사유': '병원', '증빙서류': '' };
+  const bytes = await buildHwpx(template, [
+    { ...base, '시작교시': '조회', '종료교시': '조회' },
+    { ...base, '이름': '학생06', '시작교시': '1', '종료교시': '2' },
+  ], { grade: '2', classNum: '3', teacher: '', school: '한빛고등학교' });
+  const { paragraphs } = await sectionTexts(bytes);
+  const pages = paragraphs.slice(1).map((p) => p.texts.join('\n'));
+  assert.match(pages[0], /2026년\s+3월\s+4일\s+조회(\n|$)/);
+  assert.doesNotMatch(pages[0], /교시 ~/);
+  assert.match(pages[1], /2026년\s+3월\s+4일\s+1교시 ~\s+2교시/);
+});

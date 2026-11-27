@@ -63,6 +63,16 @@ export function parsePeriods(val) {
   return [String(Math.min(...nums)), String(Math.max(...nums))];
 }
 
+// 지각이 조회에만 해당하는 경우(결시교시에 숫자 교시 없이 '조회'만 있음)의 표시값.
+// 시작교시·종료교시 둘 다 이 값을 넣어 두고, 양식에는 교시 없이 '조회'만 적는다.
+export const JOHOE = '조회';
+
+export function isOnlyJohoe(val) {
+  if (val === null || val === undefined || val === '') return false;
+  const parts = String(val).split(',').map((p) => p.trim());
+  return parts.includes(JOHOE) && !parts.some((p) => /^\d+교시/.test(p));
+}
+
 // ── 출결구분 → 양식 칸 매핑 ─────────────────────────────────────────────────
 // 출결구분 문자열(예: '질병결석', '출석인정조퇴')의 끝 두 글자가 유형(결석/지각/조퇴/결과),
 // 앞부분이 분류(질병/미인정/기타/출석인정)다. 양식에는 다음 칸만 있다.
@@ -152,7 +162,11 @@ export function parseRows(rows, config) {
     const 사유 = col(row, '사유');
     let 시작교시 = '';
     let 종료교시 = '';
-    if (info.type !== '결석') [시작교시, 종료교시] = parsePeriods(col(row, '결시교시'));
+    if (info.type !== '결석') {
+      const raw = col(row, '결시교시');
+      if (info.type === '지각' && isOnlyJohoe(raw)) 시작교시 = 종료교시 = JOHOE;
+      else [시작교시, 종료교시] = parsePeriods(raw);
+    }
 
     const student = {
       '번호': col(row, '번호'),

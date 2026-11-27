@@ -1,7 +1,7 @@
 // 화면 연결: 설정 → 파일 올리기 → 미리보기(수정·병합) → 생성 후 내려받기.
 // 파일은 이 브라우저 안에서만 읽고 처리하며 어디로도 전송하지 않는다.
 import { ROWS, COLS, kindKey, emptyConfig, loadConfig, saveConfig, exportConfig, parseImportedConfig } from './config.js';
-import { parseRows, readSheetRows, mergeStudents, splitStudent, isoToUTC, utcToIso } from './parser.js';
+import { parseRows, readSheetRows, mergeStudents, splitStudent, isoToUTC, utcToIso, JOHOE } from './parser.js';
 import { buildHwpx } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
@@ -243,7 +243,7 @@ function fmtDay(iso) {
 const isMerged = (s) => !!s['_원본'];
 const fmtDate = (s) => (s['종료일'] && s['종료일'] !== s['시작일']
   ? `${fmtDay(s['시작일'])} ~ ${fmtDay(s['종료일'])}` : fmtDay(s['시작일']));
-const fmtPeriods = (s) => (s['시작교시'] ? `${s['시작교시']}~${s['종료교시']}` : '');
+const fmtPeriods = (s) => (s['시작교시'] === JOHOE ? JOHOE : s['시작교시'] ? `${s['시작교시']}~${s['종료교시']}` : '');
 const kindLabel = (s) => s['출결구분'] || s['유형'];
 
 // ── 파일 읽기 ──────────────────────────────────────────────────────────────
@@ -528,8 +528,14 @@ function applyEdit(s, field, raw) {
     }
     case '결시교시': {
       if (!val) { s['시작교시'] = ''; s['종료교시'] = ''; return null; }
+      if (val === JOHOE) {
+        if (s['유형'] !== '지각') return '‘조회’만 적는 건 지각에서만 쓸 수 있어요.';
+        s['시작교시'] = JOHOE;
+        s['종료교시'] = JOHOE;
+        return null;
+      }
       const m = /^(\d+)\s*(?:~\s*(\d+))?$/.exec(val);
-      if (!m) return '결시교시는 1~6처럼 입력해 주세요. (한 교시만이면 3)';
+      if (!m) return '결시교시는 1~6처럼 입력해 주세요. (한 교시만이면 3, 조회만 늦은 지각이면 조회)';
       const a = m[1];
       const b = m[2] || m[1];
       if (parseInt(b, 10) < parseInt(a, 10)) return '결시교시의 끝이 시작보다 앞설 수 없어요.';

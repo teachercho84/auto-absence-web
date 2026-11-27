@@ -88,7 +88,10 @@ function modifyPara(para, student, o) {
     if (type !== '결석') {
       const s교시 = student['시작교시'] || '';
       const e교시 = student['종료교시'] || '';
-      setText(n, `${sy}년  ${pad2(sm)}월  ${pad2(sd)}일        ${s교시}교시 ~      ${e교시}교시`);
+      const 날짜 = `${sy}년  ${pad2(sm)}월  ${pad2(sd)}일        `;
+      // 조회에만 해당하는 지각은 교시 없이 '조회'만 적는다
+      if (type === '지각' && s교시 === '조회') setText(n, `${날짜}조회`);
+      else setText(n, `${날짜}${s교시}교시 ~      ${e교시}교시`);
     } else {
       setText(n, '');
     }

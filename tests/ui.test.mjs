@@ -358,3 +358,16 @@ test('설정 가져오기: 폼만 채우고 저장을 눌러야 반영되며, �
   assert.equal(savedConfig().school, '가져온고등학교');
   assert.deepEqual(savedConfig().keywords, ['체험학습']);
 });
+
+test('미리보기에서 지각 행의 결시교시에 조회를 적을 수 있다', async () => {
+  // 앞 테스트에서 가져온 설정은 질병지각만 대상이다
+  await dropData([HEADER, [2, '학생02', '질병지각', '2026.03.05.(목)', '1교시,2교시', '병원', '']]);
+  assert.equal(cell(rows()[0], 5).textContent, '1~2');
+  dbl(cell(rows()[0], 5));
+  typeAndEnter(cell(rows()[0], 5), '조회');
+  assert.equal(cell(rows()[0], 5).textContent, '조회');
+  assert.equal($('toolbarMsg').hidden, true);
+
+  await dropData([HEADER, [3, '학생03', '질병지각', '2026.03.05.(목)', '조회', '병원', '']]);   // 파일에 조회만 있으면 처음부터 조회
+  assert.equal(cell(rows()[0], 5).textContent, '조회');
+});

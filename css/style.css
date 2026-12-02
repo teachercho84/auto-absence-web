@@ -25,6 +25,8 @@ body {
   gap: 16px; flex-wrap: wrap; margin-bottom: 14px;
 }
 .masthead h1 { margin: 0; font-size: 1.65rem; font-weight: 650; letter-spacing: -0.015em; }
+.masthead h1 { display: flex; align-items: center; gap: 10px; }
+.title-icon { width: 1.15em; height: 1.15em; flex: none; color: var(--accent-strong); }
 .masthead .sub { margin-top: 4px; font-size: 0.95rem; color: var(--ink-soft); }
 .masthead-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 

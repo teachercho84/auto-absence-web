@@ -1,0 +1,110 @@
+/*
+  조 선생님 웹앱 공통 디자인 토큰 (페리윙클 연보라)
+  새 웹을 만들 때 이 파일을 그대로 복사해 맨 먼저 불러온다.
+  설명과 사용 규칙은 DESIGN.md 참고.
+*/
+
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url('../vendor/PretendardVariable.woff2') format('woff2-variations'); /* 경로는 프로젝트에 맞게 */
+}
+
+:root {
+  /* 바탕과 글자 */
+  --bg: #E9ECFC;
+  --paper: #FFFFFF;
+  --ink: #1C2033;
+  --ink-soft: #62688E;
+  --line: #D0D6F2;
+  --line-soft: #E1E5F8;
+
+  /* 고유색 */
+  --accent: #9FAAF0;          /* 버튼, 포커스, 활성 표시 (배경으로 쓰는 색) */
+  --accent-strong: #3F4AA8;   /* 강조 글자, 링크, 체크박스 (글자로 쓰는 색) */
+  --accent-ink: #1B1F4D;      /* --accent 위에 얹는 글자색 */
+  --accent-soft: #DCE1F9;     /* 태그, 안내 배너, 포커스 링 번짐 */
+  --flat: #EEF0FC;            /* 표 머리글, 보조 버튼 */
+
+  /* 의미 색 (고유색과 섞지 않는다) */
+  --danger: #DC2626;
+  --danger-soft: #FDECEC;
+  --ok: #15803D;
+
+  --shadow-sm: 0 1px 2px rgba(35, 45, 110, .06);
+  --shadow: 0 1px 3px rgba(35, 45, 110, .08), 0 8px 20px rgba(35, 45, 110, .06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12141F;
+    --paper: #1A1D2C;
+    --ink: #EAEDF8;
+    --ink-soft: #A3A9C4;
+    --line: #2E334B;
+    --line-soft: #232739;
+    --accent: #B0B9F4;
+    --accent-strong: #C9CFF8;
+    --accent-ink: #12141F;
+    --accent-soft: #272C4C;
+    --flat: #222639;
+    --danger: #F87171;
+    --danger-soft: #3A2224;
+    --ok: #4ADE80;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 20px rgba(0, 0, 0, .4);
+  }
+}
+
+/* ---- 기본 ---- */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  line-height: 1.55;
+  padding: 32px 20px 56px;
+}
+.wrap { max-width: 960px; margin: 0 auto; }
+.soft { color: var(--ink-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- 카드 ---- */
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 650; }
+
+/* ---- 버튼 ---- */
+.btn {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.9rem; font-weight: 600;
+  padding: 8px 16px; border-radius: 8px;
+  transition: background .15s ease, opacity .15s ease;
+}
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover:not([disabled]) { opacity: .9; }
+.btn-flat { background: var(--flat); color: var(--ink); }
+.btn-flat:hover:not([disabled]) { background: var(--line); }
+.btn-quiet { background: var(--paper); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.btn-quiet:hover { background: var(--accent-soft); }
+.btn-large { font-size: 1rem; padding: 12px 24px; border-radius: 10px; }
+
+/* ---- 태그, 배너 ---- */
+.tag { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-strong); }
+.banner { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; font-size: 0.92rem; }
+.banner-info { background: var(--accent-soft); border: 1px solid var(--accent); }
+.banner-error { background: var(--danger-soft); border: 1px solid var(--danger); }
